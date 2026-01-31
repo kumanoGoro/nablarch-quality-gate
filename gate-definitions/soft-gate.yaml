@@ -1,0 +1,43 @@
+# Soft Gate Definitions
+# These gates are advisory. Violations produce warnings but do not fail the build.
+# Recommended for gradual adoption.
+
+gates:
+  - id: SG-001
+    name: Line Coverage
+    tool: jacoco-maven-plugin
+    metric: line_coverage_ratio
+    threshold: 0.80
+    operator: greater_than_or_equal
+    unit: ratio
+    description: "Line coverage should be at least 80%"
+    enforcement: warn_only
+    gradual_adoption:
+      initial: 0.60
+      target: 0.80
+      note: "Start at 60%, increase by 5% per quarter until 80%"
+
+  - id: SG-002
+    name: Branch Coverage
+    tool: jacoco-maven-plugin
+    metric: branch_coverage_ratio
+    threshold: 0.70
+    operator: greater_than_or_equal
+    unit: ratio
+    description: "Branch coverage should be at least 70%"
+    enforcement: warn_only
+    gradual_adoption:
+      initial: 0.50
+      target: 0.70
+      note: "Start at 50%, increase by 5% per quarter until 70%"
+
+  - id: SG-003
+    name: LLM Review Critical Issues
+    tool: custom_llm_review
+    metric: critical_issue_count
+    threshold: 0
+    operator: equals
+    description: "No critical issues from LLM-based code review"
+    enforcement: warn_only
+    optional: true
+    note: "Requires Layer 3 (LLM Review) setup. Skip if not configured."

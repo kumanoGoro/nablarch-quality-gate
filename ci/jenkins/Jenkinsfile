@@ -1,0 +1,154 @@
+pipeline {
+    agent any
+
+    tools {
+        maven 'Maven-3.9'
+        jdk 'JDK-17'
+    }
+
+    options {
+        timeout(time: 30, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    environment {
+        NVD_API_KEY = credentials('nvd-api-key')
+    }
+
+    stages {
+        // ═══════════════════════════════════════════
+        // Layer 1: Static Analysis
+        // ═══════════════════════════════════════════
+        stage('Layer 1: Static Analysis') {
+            parallel {
+                stage('Checkstyle') {
+                    steps {
+                        sh 'mvn checkstyle:check -B'
+                    }
+                    post {
+                        always {
+                            recordIssues tools: [checkStyle(pattern: '**/checkstyle-result.xml')]
+                        }
+                    }
+                }
+                stage('SpotBugs + Nablarch API Checker') {
+                    steps {
+                        sh 'mvn spotbugs:check -B'
+                    }
+                    post {
+                        always {
+                            recordIssues tools: [spotBugs(pattern: '**/spotbugsXml.xml')]
+                        }
+                    }
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // Layer 2: Security Scan
+        // ═══════════════════════════════════════════
+        stage('Layer 2: Security Scan') {
+            parallel {
+                stage('OWASP Dependency-Check') {
+                    steps {
+                        sh 'mvn org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7 -B'
+                    }
+                    post {
+                        always {
+                            publishHTML target: [
+                                reportDir: 'target/dependency-check',
+                                reportFiles: 'dependency-check-report.html',
+                                reportName: 'OWASP Dependency-Check'
+                            ]
+                        }
+                    }
+                }
+                stage('SBOM Generation') {
+                    steps {
+                        sh 'mvn org.cyclonedx:cyclonedx-maven-plugin:makeBom -B'
+                    }
+                    post {
+                        success {
+                            archiveArtifacts artifacts: 'target/bom.json', fingerprint: true
+                        }
+                    }
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // Layer 3: LLM Code Review (Optional)
+        // ═══════════════════════════════════════════
+        stage('Layer 3: LLM Review') {
+            when {
+                changeRequest()
+            }
+            steps {
+                script {
+                    try {
+                        sh '''
+                            git diff origin/${CHANGE_TARGET}...HEAD -- "*.java" > pr_diff.txt
+                            if [ -f scripts/nablarch_llm_review.py ]; then
+                                python scripts/nablarch_llm_review.py \
+                                    --diff pr_diff.txt \
+                                    --specs specs/nablarch_coding_standards.yaml \
+                                    --output review_results.json
+                            else
+                                echo "LLM review script not found, skipping"
+                            fi
+                        '''
+                    } catch (Exception e) {
+                        echo "LLM Review failed (Soft Gate): ${e.message}"
+                    }
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // Layer 4: Test & Coverage
+        // ═══════════════════════════════════════════
+        stage('Layer 4: Test & Coverage') {
+            steps {
+                sh 'mvn test jacoco:report -B'
+            }
+            post {
+                always {
+                    junit '**/surefire-reports/*.xml'
+                    publishHTML target: [
+                        reportDir: 'target/site/jacoco',
+                        reportFiles: 'index.html',
+                        reportName: 'JaCoCo Coverage Report'
+                    ]
+                }
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // Coverage Threshold (Soft Gate)
+        // ═══════════════════════════════════════════
+        stage('Coverage Threshold') {
+            steps {
+                script {
+                    try {
+                        sh 'mvn jacoco:check -B'
+                    } catch (Exception e) {
+                        echo "Coverage threshold not met (Soft Gate): ${e.message}"
+                        unstable('Coverage below threshold')
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        success {
+            echo 'All quality gates PASSED'
+        }
+        failure {
+            echo 'Quality gate FAILED'
+        }
+    }
+}

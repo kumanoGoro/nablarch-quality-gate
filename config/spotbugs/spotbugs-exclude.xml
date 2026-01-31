@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!--
+        SpotBugs Exclusion Filter for Nablarch Quality Gate
+        Customize this file for your project's specific exclusion needs.
+    -->
+
+    <!-- Exclude auto-generated code -->
+    <Match>
+        <Source name="~.*Generated.*\.java"/>
+    </Match>
+
+    <!-- Exclude test code from unpublished API checks -->
+    <Match>
+        <Class name="~.*Test$"/>
+        <Bug pattern="UPU_UNPUBLISHED_API_USAGE"/>
+    </Match>
+
+    <!-- Exclude test support classes from unpublished API checks -->
+    <Match>
+        <Class name="~.*TestSupport$"/>
+        <Bug pattern="UPU_UNPUBLISHED_API_USAGE"/>
+    </Match>
+</FindBugsFilter>

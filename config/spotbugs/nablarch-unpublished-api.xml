@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Nablarch Unpublished API Checker Configuration
+
+    This file documents the configuration structure for the Nablarch
+    Unpublished API Checker SpotBugs plugin.
+
+    The actual permitted API configuration files should be placed in
+    the published-config directory structure. Obtain them from:
+    https://github.com/nablarch/nablarch-unpublished-api-checker
+
+    Directory structure:
+      config/spotbugs/published-config/
+        production/     - APIs permitted for production code
+        test/          - APIs permitted for test code
+
+    Bug Pattern: UPU_UNPUBLISHED_API_USAGE
+
+    Role-based configurations:
+    - Programmer: Business logic APIs (NAF) + Test APIs (NTF)
+    - Architect:  NAF extension APIs + NTF extension APIs
+
+    Setup:
+    1. Clone the official config:
+       git clone https://github.com/nablarch/nablarch-unpublished-api-checker.git /tmp/nablarch-api-checker
+    2. Copy permitted API definitions:
+       cp -r /tmp/nablarch-api-checker/config/* config/spotbugs/published-config/
+    3. Customize for your project's Nablarch version
+-->
+<unpublished-api-checker>
+    <description>
+        Whitelist-based API usage checker for Nablarch framework.
+        Only APIs listed in the published-config directory are permitted.
+        Any unlisted API usage is flagged as UPU_UNPUBLISHED_API_USAGE.
+    </description>
+</unpublished-api-checker>

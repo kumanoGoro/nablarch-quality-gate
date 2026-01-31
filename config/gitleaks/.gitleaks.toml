@@ -1,0 +1,11 @@
+title = "Nablarch Quality Gate - Gitleaks Config"
+
+[allowlist]
+  description = "Nablarch project specific allowlist"
+  paths = [
+    '''config/spotbugs/.*''',
+    '''config/checkstyle/.*\.xml''',
+    '''config/owasp/.*\.xml''',
+    '''examples/.*''',
+    '''docs/.*''',
+  ]

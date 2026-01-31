@@ -1,0 +1,60 @@
+# Hard Gate Definitions
+# These gates are mandatory. Build MUST fail on any violation.
+
+gates:
+  - id: HG-001
+    name: Checkstyle Violations
+    tool: maven-checkstyle-plugin
+    metric: violation_count
+    threshold: 0
+    operator: equals
+    description: "Nablarch coding standard violations must be zero"
+    enforcement: fail_build
+
+  - id: HG-002
+    name: SpotBugs High/Medium
+    tool: spotbugs-maven-plugin
+    metric: bug_count
+    threshold: 0
+    operator: equals
+    severity_filter: [HIGH, MEDIUM]
+    description: "No High or Medium severity bugs allowed"
+    enforcement: fail_build
+
+  - id: HG-003
+    name: Unpublished API Usage
+    tool: nablarch-unpublished-api-checker
+    metric: unpublished_api_count
+    threshold: 0
+    operator: equals
+    bug_pattern: UPU_UNPUBLISHED_API_USAGE
+    description: "No usage of Nablarch unpublished/internal APIs"
+    enforcement: fail_build
+
+  - id: HG-004
+    name: OWASP Dependency Vulnerabilities
+    tool: dependency-check-maven
+    metric: max_cvss_score
+    threshold: 7.0
+    operator: less_than
+    description: "No dependencies with CVSS score >= 7.0"
+    enforcement: fail_build
+
+  - id: HG-005
+    name: Secret Detection
+    tool: gitleaks
+    metric: secret_count
+    threshold: 0
+    operator: equals
+    description: "No hardcoded secrets (API keys, passwords, tokens)"
+    enforcement: fail_build
+
+  - id: HG-006
+    name: Test Pass Rate
+    tool: maven-surefire-plugin
+    metric: pass_rate
+    threshold: 100
+    operator: equals
+    unit: percent
+    description: "All tests must pass"
+    enforcement: fail_build
